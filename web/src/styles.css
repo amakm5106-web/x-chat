@@ -3181,7 +3181,26 @@ button, a, input, textarea, select, [role="button"] { touch-action: manipulation
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: 14px; padding: 4px 0 10px;
 }
-.comment-row { display: flex; }
+.comment-row { display: flex; gap: 10px; align-items: flex-start; }
+.comment-avatar {
+  flex: none; width: 38px; height: 38px; border-radius: 50%;
+  padding: 0; overflow: hidden; display: grid; place-items: center;
+  background: var(--field); color: var(--text);
+}
+.comment-avatar .avatar { border-radius: 50%; }
+.comment-avatar-self { font-weight: 700; font-size: 15px; }
+.comment-name {
+  font-size: 14.5px; font-weight: 700; line-height: 1.5; color: var(--text);
+  padding: 0; text-align: left; overflow-wrap: anywhere;
+}
+/* Comments sheet header must match the sheet surface in both themes:
+   inside a tab-sheet it otherwise inherits the sticky --bg blur strip
+   (pure black in dark mode) against the grey sheet. */
+.comments-sheet .sheet-head {
+  background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.comments-sheet .sheet-head::before { display: none; }
+.comments-sheet { background: var(--surface); color: var(--text); }
 .comment-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .comment-head { display: flex; align-items: baseline; gap: 8px; }
 .comment-head strong { font-size: 14.5px; line-height: 1.5; }
@@ -3239,3 +3258,44 @@ button, a, input, textarea, select, [role="button"] { touch-action: manipulation
 .bottom-nav .bottom-nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .bot-kb-btn, .swipe-action, .reaction-chip, .format-btn { line-height: 1.55; }
 .profile-hero-name { line-height: 1.55; padding: 2px 0; }
+
+/* Dark profile cards (2026-12-13 screenshot): explicit dark surface so
+   cards can never fall back to white with light text in dark mode. */
+:root[data-theme="dark"] .profile-action,
+:root[data-theme="dark"] .profile-info-card,
+:root[data-theme="dark"] .profile-tabs button.active { background: #1c1c1e; color: #f2f2f7; }
+:root[data-theme="dark"] .profile-info-row { border-bottom-color: rgba(255,255,255,.12); }
+
+/* QA fixes 2026-12-13: login centered, chat header name room */
+.auth-wrap { min-height: 100dvh; align-items: center; }
+.auth-card { display: flex; flex-direction: column; align-items: center; }
+.auth-card > * { max-width: 100%; }
+.auth-card .auth-form, .auth-card .banner, .auth-card .auth-accounts { width: 100%; }
+@media (max-width: 760px) {
+  .auth-wrap { align-items: center; }
+  .auth-card { justify-content: center; }
+  .chat-header .header-clock-btn { display: none; }
+  .chat-header { gap: 4px; padding-inline: 6px; }
+  .chat-header .icon-btn { flex: none; width: 38px; height: 38px; }
+  .chat-header-btn { overflow: hidden; }
+}
+
+.auth-account-row {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  background: var(--field); border: 1px solid var(--glass-border);
+  border-radius: 18px; padding: 8px 14px 8px 8px; text-align: left;
+  color: var(--text); min-height: 60px;
+}
+.auth-account-row:active { background: var(--hover); }
+.auth-account-row:disabled { opacity: 0.55; }
+.auth-account-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.auth-account-main strong {
+  font-size: 15.5px; line-height: 1.45; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.auth-account-main span {
+  color: var(--muted); font-size: 13px; line-height: 1.45;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.auth-account-chev { flex: none; color: var(--muted); font-size: 22px; line-height: 1; }
+.auth-card > svg { align-self: center; }

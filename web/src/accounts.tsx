@@ -174,14 +174,23 @@ export function AuthAccountSwitcher({ disabled = false }: { disabled?: boolean }
     <div className="auth-accounts">
       <div className="auth-divider"><span>ဒီ device မှာ ဝင်ထားပြီးသား</span></div>
       {others.map((a) => (
-        <button key={a.slot} type="button" className="btn-secondary account-add" disabled={disabled}
+        <button key={a.slot} type="button" className="auth-account-row" disabled={disabled}
+          aria-label={`${a.label} သို့ ပြန်သွားမယ်`}
           onClick={() => {
             if (latchRef.current) return
             latchRef.current = true
             setError(false)
             if (!switchAccountAndReload(a.slot)) { latchRef.current = false; setError(true) }
           }}>
-          <IconSwitchThin /> {a.label}{a.username ? ` (@${a.username})` : ''} သို့ ပြန်သွားမယ်
+          <span className="account-avatar" aria-hidden="true"
+            style={{ fontSize: Math.round(44 * initialsScale(initials(a.label))) }}>
+            {initials(a.label)}
+          </span>
+          <span className="auth-account-main">
+            <strong>{a.label}</strong>
+            <span>{subLabel(a)}</span>
+          </span>
+          <span className="auth-account-chev" aria-hidden="true">›</span>
         </button>
       ))}
       {error && <p className="sheet-note" role="alert">အကောင့် ပြောင်းလို့ မရသေးဘူး။ device storage ပြည့်နေလား စစ်ပြီး ပြန်စမ်းကြည့်ပါ။</p>}

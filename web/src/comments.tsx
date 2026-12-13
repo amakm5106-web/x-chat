@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { parsePeer } from '@mtcute/web'
 import { Avatar } from './avatar'
 import { rewriteTgLinksInText } from './linkcore'
 import { formatNewsViews, newsRelativeTime } from './newscore'
 import {
   errorToBurmese, mediaLabel, previewText, tl,
-  type Message, type TgClient,
+  type Message, type Peer, type TgClient,
 } from './telegram'
 import { IconClose, IconSend } from './ui'
 
@@ -34,6 +35,7 @@ export function commentCount(msg: Message): number {
 interface CommentRow {
   id: number
   name: string
+  peer: Peer | null
   text: string
   date: Date
   mine: boolean
@@ -63,12 +65,26 @@ function rawName(
   return 'အသုံးပြုသူ'
 }
 
+function rawPeer(
+  from: tl.TypePeer | undefined,
+  users: Map<number, tl.TypeUser>,
+  chats: Map<number, tl.TypeChat>,
+): Peer | null {
+  if (!from) return null
+  const raw = from._ === 'peerUser' ? users.get(from.userId)
+    : from._ === 'peerChannel' ? chats.get(from.channelId)
+    : chats.get(from.chatId)
+  if (!raw) return null
+  try { return parsePeer(raw as never) } catch { return null }
+}
+
 export function CommentsSheet(props: {
   client: TgClient
   msg: Message
   onClose: () => void
   setError: (s: string | null) => void
   setNotice: (s: string | null) => void
+  onOpenProfile?: (peer: Peer) => void
 }) {
   const { client, msg } = props
   const [rows, setRows] = useState<CommentRow[] | null>(null)
@@ -108,6 +124,7 @@ export function CommentsSheet(props: {
       out.push({
         id: m.id,
         name: rawName(m.fromId, users, chats),
+        peer: rawPeer(m.fromId, users, chats),
         text: text || (m.media ? 'မီဒီယာ' : ''),
         date: new Date(m.date * 1000),
         mine: !!m.out,
@@ -178,7 +195,7 @@ export function CommentsSheet(props: {
       if (!mountedRef.current) return
       setDraft('')
       setRows((prev) => [...(prev ?? []), {
-        id: sent.id, name: 'ကိုယ်', text, date: sent.date, mine: true,
+        id: sent.id, name: 'ကိုယ်', peer: null, text, date: sent.date, mine: true,
       }])
       props.setNotice('မှတ်ချက် ပို့ပြီးပြီ။')
       requestAnimationFrame(() => {
@@ -231,9 +248,25 @@ export function CommentsSheet(props: {
           )}
           {(rows ?? []).map((r) => (
             <div key={r.id} className="comment-row">
+              {r.peer ? (
+                <button type="button" className="comment-avatar"
+                  aria-label={`${r.name} profile ကြည့်မယ်`}
+                  onClick={() => props.onOpenProfile?.(r.peer!)}>
+                  <Avatar client={client} peer={r.peer} size={38} />
+                </button>
+              ) : (
+                <span className="comment-avatar comment-avatar-self" aria-hidden="true">
+                  {r.name.slice(0, 1)}
+                </span>
+              )}
               <span className="comment-main">
                 <span className="comment-head">
-                  <strong>{r.name}</strong>
+                  {r.peer ? (
+                    <button type="button" className="comment-name"
+                      onClick={() => props.onOpenProfile?.(r.peer!)}>
+                      {r.name}
+                    </button>
+                  ) : <strong>{r.name}</strong>}
                   <span>{newsRelativeTime(r.date)}</span>
                 </span>
                 <span className="comment-text">{rewriteTgLinksInText(r.text, 'display')}</span>

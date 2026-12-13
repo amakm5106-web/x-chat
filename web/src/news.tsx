@@ -3,7 +3,8 @@ import { Avatar } from './avatar'
 import type { DialogItem } from './appcore'
 import { parsePeer } from '@mtcute/web'
 import {
-  collapseNewsAlbums, discoveryQueries, formatNewsViews, mergeNewsPosts,
+  collapseNewsAlbums, discoveryQueries, formatNewsViews, isBlockedNewsChannel,
+  isBlockedNewsText, mergeNewsPosts,
   newsChannelColor, newsPullShouldRefresh, newsRelativeTime,
   newsSearchMatches, newsTextNeedsShowMore, parseNewsAdded,
   rankDiscoveryChannels, rankForYouPosts, selectNewsChannels,
@@ -216,6 +217,7 @@ export function NewsFeed(props: {
   onClose: () => void
   onOpenMessage: (msg: Message) => void
   onTgLink?: (url: string) => void
+  onOpenProfile?: (peer: Peer) => void
 }) {
   const { client, accountId } = props
   const [tab, setTab] = useState<NewsTab>('foryou')
@@ -382,8 +384,11 @@ export function NewsFeed(props: {
         } catch { /* unparsable peer: skip */ }
       }
     }
+    const cleanPool = recommendedPool.filter(
+      (c) => !isBlockedNewsChannel(c.peer.displayName, c.username),
+    )
     const recommended = rankDiscoveryChannels(
-      recommendedPool, subIds, RECOMMENDED_CAP,
+      cleanPool, subIds, RECOMMENDED_CAP,
     )
 
     const known = new Map<number, ChannelSource>()
@@ -571,7 +576,10 @@ export function NewsFeed(props: {
     const visible = tab === 'added'
       ? posts.filter((p) => addedIds.has(p.chat.id))
       : rankForYouPosts(posts)
-    return collapseNewsAlbums(visible, tab === 'foryou').filter(({ msg }) => newsSearchMatches(query, {
+    return collapseNewsAlbums(visible, tab === 'foryou')
+      .filter(({ msg }) => !isBlockedNewsChannel(msg.chat.displayName, msg.chat.username)
+        && !isBlockedNewsText(msg.text))
+      .filter(({ msg }) => newsSearchMatches(query, {
       name: msg.chat.displayName,
       username: msg.chat.username,
       text: msg.text,
@@ -789,20 +797,7 @@ export function NewsFeed(props: {
           </p>
         )}
 
-        {tab === 'foryou' && !loading && recommendedCount === 0
-          && subscribed.length > 0 && items.length > 0 && (
-          <p className="news-note" role="status">
-            အကြံပြုထားတဲ့ Channel အသစ် မရသေးလို့ ဝင်ထားတဲ့ Channel တွေရဲ့ post ပဲ ပြထားတယ်။
-          </p>
-        )}
 
-        {tab === 'foryou' && !loading && items.length > 0 && (
-          <p className="news-note" role="status">
-            For you မှာ ဝင်ထားတဲ့ Channel တွေအပြင် အကြံပြုထားတဲ့ Channel နဲ့
-            အများသုံးရှာဖွေမှုက ရတဲ့ Channel တွေရဲ့ လူကြိုက်များတဲ့ post တွေပါ ပါတယ်။
-            Official app ရဲ့ server အကြံပြုစနစ်ကိုတော့ ဒီ app က သုံးလို့မရဘူး။
-          </p>
-        )}
         {commentNotice && (
           <p className="news-note" role="status">{commentNotice}</p>
         )}
@@ -916,6 +911,7 @@ export function NewsFeed(props: {
 
       {commentMsg && (
         <CommentsSheet client={client} msg={commentMsg}
+          onOpenProfile={props.onOpenProfile}
           onClose={() => setCommentMsg(null)}
           setError={(e) => setCommentNotice(e)}
           setNotice={(n) => setCommentNotice(n)} />

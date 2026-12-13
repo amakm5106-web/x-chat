@@ -339,3 +339,47 @@ export function rankForYouPosts<T extends NewsRankablePost>(posts: T[]): T[] {
     || b.chat.id - a.chat.id
     || b.id - a.id)
 }
+
+/* News must NEVER show gambling or sexual content (user order).
+   Applied to every tab (For you, Added, subscribed) at post level,
+   and to discovery channels by name/username before fetching.
+   English terms match on word boundaries; Burmese/slang terms match
+   as substrings. Deliberately aggressive: a false hide beats a
+   gambling/sexual post reaching the feed. */
+const BLOCKED_EN = [
+  'casino', 'gambling', 'gamble', 'betting', 'bet365', 'slot', 'slots',
+  'poker', 'roulette', 'blackjack', 'baccarat', 'jackpot', 'wager',
+  'sportsbook', 'bookmaker', 'lottery', 'porn', 'porno', 'xxx', 'sex',
+  'nude', 'nudes', 'erotic', 'adult', 'onlyfans', 'hentai', 'jav',
+  'nsfw', '18+', 'escort', 'hooker', 'sexy', 'boobs', 'pussy',
+]
+const BLOCKED_MM = [
+  'လောင်းကစား', 'အလောင်းအစား', 'ကာစီနို', 'စလော့', 'ဘောလုံးလောင်း',
+  'ဖဲလောင်း', 'ထီလောင်း', 'ဂျပန်ကား', 'ဂျပန်ဇာတ်', 'အပြာကား',
+  'အပြာဇာတ်', 'လိင်ကား', 'လိင်ဇာတ်', 'ညစ်ညမ်း', 'ကာမဂုဏ်',
+  'မိန်းမပျက်', 'ပြည့်တန်ဆာ', 'အဝတ်မပါ', 'ကိုယ်လုံးတီး',
+]
+const BLOCKED_EN_RE = new RegExp(
+  `(?:^|[^a-z0-9])(${BLOCKED_EN.map((w) => w.replace(/[+]/g, '\\+')).join('|')})(?:$|[^a-z0-9])`,
+  'i',
+)
+
+export function isBlockedNewsText(
+  ...texts: (string | null | undefined)[]
+): boolean {
+  const joined = texts.filter(Boolean).join(' \n ')
+  if (!joined) return false
+  if (BLOCKED_EN_RE.test(joined)) return true
+  return BLOCKED_MM.some((w) => joined.includes(w))
+}
+
+/** Channel-level block: name/username/description, plus Myanmar
+ *  2D/3D gambling shorthand in the channel name itself. */
+export function isBlockedNewsChannel(
+  name: string | null | undefined,
+  username?: string | null,
+  description?: string | null,
+): boolean {
+  if (isBlockedNewsText(name, username, description)) return true
+  return /(?:^|[^a-z0-9])(2d|3d)(?:$|[^a-z0-9])/i.test(name ?? '')
+}

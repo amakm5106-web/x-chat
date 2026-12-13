@@ -251,7 +251,7 @@ export function mediaPermissionError(kind: 'mic' | 'camera-mic', name: string | 
   const device = kind === 'mic' ? 'မိုက်ခရိုဖုန်း' : 'ကင်မရာ/မိုက်ခရိုဖုန်း'
   const setting = kind === 'mic' ? 'Microphone' : 'Camera နဲ့ Microphone'
   if (name === 'NotAllowedError' || name === 'SecurityError')
-    return `${device} သုံးခွင့် မရဘူး။ Browser ဆက်တင်မှာ ဒီ site အတွက် ${setting} ကို Allow လုပ်ပြီး ပြန်နှိပ်ပါ။`
+    return `${device} သုံးခွင့် မရဘူး။ ဖုန်း Settings > Apps > X Chat > Permissions မှာ ${setting} ကို Allow လုပ်ပြီး ပြန်နှိပ်ပါ။`
   if (name === 'NotFoundError' || name === 'OverconstrainedError')
     return `${device} ရှာမတွေ့ဘူး။ ${kind === 'mic' ? 'မိုက်' : 'ကင်မရာနဲ့ မိုက်'}ရှိတဲ့ စက်နဲ့ စမ်းကြည့်ပါ။`
   if (name === 'NotReadableError' || name === 'AbortError')
@@ -297,7 +297,7 @@ export function sessionCheckAction(
 /** Chat toast lifetime: errors carry instructions (e.g. mic permission),
  * so they stay readable longer than a plain notice. */
 export function toastDismissMs(isError: boolean): number {
-  return isError ? 12000 : 6000
+  return isError ? 6000 : 5000
 }
 
 /** Keyboard seek target for the voice waveform slider, clamped to the clip. */

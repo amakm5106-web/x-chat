@@ -2745,7 +2745,14 @@ export default function App() {
   const showCommands = !editing && botInfo.commands.length > 0 && (botCmdOpen || /^\/[\w]*$/.test(draft.trim()))
   const quickQuery = !editing && !showCommands && !(selected?.type === 'user' && selected.isBot)
     ? draft.trim().match(/^\/(\S*)$/)?.[1] : undefined
-  const visibleMessages = isSaved ? messages.filter((um) => savedMatch(um, savedFilter)) : messages
+  const visibleMessages = useMemo(() => {
+    const list = isSaved ? messages.filter((um) => savedMatch(um, savedFilter)) : messages
+    // Date separators assume chronological order; realtime/optimistic
+    // appends could land out of order and strand a separator mid-day.
+    return [...list].sort((a, b) =>
+      a.date.getTime() - b.date.getTime()
+      || (a.msg?.id ?? Number.MAX_SAFE_INTEGER) - (b.msg?.id ?? Number.MAX_SAFE_INTEGER))
+  }, [messages, isSaved, savedFilter])
   const loadedById = useMemo(() => {
     const map = new Map<number, Message>()
     for (const um of messages) if (um.msg) map.set(um.msg.id, um.msg)
@@ -4256,10 +4263,12 @@ export default function App() {
           resetSignal={navReset}
           onClose={() => { setSheet(null); setReturnSheet(null) }}
           onOpenMessage={(msg) => { setSheet(null); setReturnSheet(null); jumpToMessage(msg) }}
-          onTgLink={(u) => { setSheet(null); setReturnSheet(null); void openTgLink(u) }} />
+          onTgLink={(u) => { setSheet(null); setReturnSheet(null); void openTgLink(u) }}
+          onOpenProfile={(p) => { setSheet(null); setReturnSheet(null); setSenderProfile(p) }} />
       </Suspense>)}
       {commentMsg && client && !locked && (
         <CommentsSheet client={client} msg={commentMsg}
+          onOpenProfile={(p) => { setCommentMsg(null); setSenderProfile(p) }}
           onClose={() => setCommentMsg(null)}
           setError={setError} setNotice={setNotice} />
       )}
