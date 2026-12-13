@@ -23,6 +23,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -62,6 +64,11 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         web = new WebView(this);
         setContentView(web);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    this::handleBackPress);
+        }
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -330,17 +337,32 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
-    public void onBackPressed() {
-        // Let the webapp close its top layer first (it owns Back handling
-        // via history); fall back to WebView history, then exit.
+    private boolean backInFlight = false;
+
+    /**
+     * Stepwise Back: webapp closes its top layer first (sheet/viewer/
+     * chat/tab), then WebView history, exit only at root.
+     * NOTE: targetSdk 36 enables predictive back by default, so on
+     * Android 13+ onBackPressed() is NOT called — the
+     * OnBackInvokedCallback registered in onCreate is the real path.
+     * onBackPressed() below only serves older Android versions.
+     */
+    private void handleBackPress() {
+        if (backInFlight) return; // one layer per press, no double-close
+        backInFlight = true;
         web.evaluateJavascript(
                 "window.__xchatBack && window.__xchatBack() ? 'handled' : 'no'",
                 value -> {
+                    backInFlight = false;
                     if (value != null && value.contains("handled")) return;
                     if (web.canGoBack()) web.goBack();
-                    else super.onBackPressed();
+                    else finish();
                 });
+    }
+
+    @Override
+    public void onBackPressed() {
+        handleBackPress();
     }
 
     @Override

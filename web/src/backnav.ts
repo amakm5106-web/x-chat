@@ -18,7 +18,7 @@ export interface BackLayer {
   close: () => void
 }
 
-interface HistoryAdapter {
+export interface HistoryAdapter {
   depth: () => number | null
   push: (depth: number) => void
   replace: (depth: number) => void
@@ -56,7 +56,10 @@ export class BackStack {
   private closingFromBack = false
   private unlisten: (() => void) | null = null
 
-  constructor(private hist: HistoryAdapter = browserHistory) {}
+  private hist: HistoryAdapter
+  constructor(hist: HistoryAdapter = browserHistory) {
+    this.hist = hist
+  }
 
   start() {
     if (this.unlisten) return
@@ -104,6 +107,23 @@ export class BackStack {
 
   get size() {
     return this.layers.size
+  }
+
+  /**
+   * Native-shell Back (Android WebView): close the topmost layer
+   * synchronously and consume its history entry. Returns false at
+   * root so the shell can exit. Direct close (not history.back())
+   * because the shell already intercepted the press — going through
+   * popstate adds an async hop that can race the shell's fallback.
+   */
+  handleBack(): boolean {
+    const top = this.topmost()
+    if (!top) return false
+    this.layers.delete(top.id)
+    this.order = this.order.filter((k) => k !== top.id)
+    top.close()
+    this.reconcile() // consumes the layer's history entry (suppressed)
+    return true
   }
 
   private topmost(): BackLayer | null {
@@ -199,11 +219,8 @@ export function initBackNav() {
   backStack.start()
   // Android WebView shell: native Back asks the webapp first. Returns
   // true when a layer was closed; false at root so the shell can exit.
-  ;(window as unknown as { __xchatBack?: () => boolean }).__xchatBack = () => {
-    if (backStack.size === 0) return false
-    window.history.back()
-    return true
-  }
+  ;(window as unknown as { __xchatBack?: () => boolean }).__xchatBack = () =>
+    backStack.handleBack()
 }
 
 /**

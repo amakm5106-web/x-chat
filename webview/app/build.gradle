@@ -6,8 +6,8 @@ android {
         applicationId 'com.xchat.xchat'
         minSdk 24
         targetSdk 35
-        versionCode 3004
-        versionName '3.0.3'
+        versionCode 3005
+        versionName '3.0.5'
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
