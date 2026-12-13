@@ -1,11 +1,11 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'com.xchat.webview'
-    compileSdk 36
+    compileSdk 35
     defaultConfig {
         applicationId 'com.xchat.xchat'
         minSdk 24
-        targetSdk 36
+        targetSdk 35
         versionCode 3004
         versionName '3.0.3'
     }
