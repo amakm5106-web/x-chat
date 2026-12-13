@@ -1,0 +1,26 @@
+name: xchat
+description: "X Chat — Based on Telegram API. Burmese UI, PhooSar included."
+publish_to: "none"
+version: 1.4.1+2007
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
+  url_launcher: ^6.3.0
+  crypto: ^3.0.3
+  tdlib: ^1.8.71+1
+  qr_flutter: ^4.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

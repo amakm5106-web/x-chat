@@ -1,0 +1,167 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - build-status.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Versions
+        run: |
+          flutter --version
+          java -version
+
+      # The snapshot push that created this repo cannot carry binary files,
+      # so gradle-wrapper.jar and launcher icons may be missing. Restore
+      # them from a fresh flutter scaffold (same org/project name).
+      - name: Restore binary scaffold files if missing
+        run: |
+          if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || \
+             [ ! -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png ]; then
+            flutter create --platforms=android --project-name xchat \
+              --org com.xchat /tmp/xchat-scaffold
+            cp -n /tmp/xchat-scaffold/android/gradle/wrapper/gradle-wrapper.jar \
+              android/gradle/wrapper/gradle-wrapper.jar || true
+            for d in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
+              mkdir -p "android/app/src/main/res/mipmap-$d"
+              cp -n "/tmp/xchat-scaffold/android/app/src/main/res/mipmap-$d/ic_launcher.png" \
+                "android/app/src/main/res/mipmap-$d/ic_launcher.png" || true
+            done
+          fi
+          ls -l android/gradle/wrapper/
+
+      - name: Pub get + analyze + test
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      # Telegram api_id/api_hash come from Actions secrets only, never from
+      # the repo. If the secrets are not set yet the APK still builds and
+      # the app shows its honest "credentials not included" setup screen;
+      # set TG_API_ID / TG_API_HASH in repo Settings > Secrets and re-run.
+      # Note: like the web bundle, a built APK contains these values.
+      #
+      # UNIVERSAL (fat) APK, not split-per-ABI: one file that installs on
+      # armeabi-v7a (32-bit), arm64-v8a (64-bit) and x86_64 alike. The
+      # arm64-only split APK would not install/open on 32-bit phones.
+      - name: Build universal release APK
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          flutter build apk --release \
+            --target-platform android-arm,android-arm64,android-x64 \
+            --dart-define=TG_API_ID="${TG_API_ID:-0}" \
+            --dart-define=TG_API_HASH="${TG_API_HASH:-}"
+          cp build/app/outputs/flutter-apk/app-release.apk xchat.apk
+          ls -lh xchat.apk
+
+      - name: Verify native libraries for every ABI
+        run: |
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            echo "== $abi"
+            unzip -l xchat.apk | grep "lib/$abi/" || exit 1
+            unzip -l xchat.apk | grep -q "lib/$abi/libtdjson.so" || exit 1
+            unzip -l xchat.apk | grep -q "lib/$abi/libflutter.so" || exit 1
+            unzip -l xchat.apk | grep -q "lib/$abi/libapp.so" || exit 1
+          done
+          sha256sum xchat.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xchat-apk
+          path: xchat.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      # Publish (or refresh) a GitHub Release so the APK has a stable
+      # direct-download link:
+      #   https://github.com/<owner>/<repo>/releases/download/v<version>/xchat.apk
+      - name: Publish GitHub Release with APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CREDENTIALS_INCLUDED: ${{ secrets.TG_API_ID != '' }}
+        run: |
+          # Never publish a credentials-less APK as the release download:
+          # it cannot connect to Telegram. Set repo secrets and re-run,
+          # or upload a locally built APK to the release instead.
+          if [ "$CREDENTIALS_INCLUDED" != "true" ]; then
+            echo "Skipping release publish: TG_API_ID secret not set."
+            exit 0
+          fi
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          TAG="v$VERSION"
+          SHA=$(sha256sum xchat.apk | cut -d' ' -f1)
+          SIZE=$(stat -c%s xchat.apk)
+          NOTES="X Chat $VERSION — universal APK (armeabi-v7a + arm64-v8a + x86_64), Android 7.0+.
+          Size: $SIZE bytes
+          SHA-256: $SHA
+          Telegram credentials included: $CREDENTIALS_INCLUDED"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" xchat.apk --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" xchat.apk --title "X Chat $VERSION" --notes "$NOTES"
+          fi
+          echo "Download: https://github.com/${{ github.repository }}/releases/download/$TAG/xchat.apk"
+
+      # The Muse GitHub connector cannot read Actions runs/artifacts, so
+      # record the result in the repo where it can be read back.
+      - name: Record build status in repo
+        if: always()
+        env:
+          CREDENTIALS_INCLUDED: ${{ secrets.TG_API_ID != '' }}
+        run: |
+          SIZE=0; SHA=""
+          if [ -f xchat.apk ]; then
+            SIZE=$(stat -c%s xchat.apk)
+            SHA=$(sha256sum xchat.apk | cut -d' ' -f1)
+          fi
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          cat > build-status.json <<EOF
+          {
+            "run_id": "${{ github.run_id }}",
+            "run_number": ${{ github.run_number }},
+            "job_status": "${{ job.status }}",
+            "commit": "${{ github.sha }}",
+            "apk": "xchat.apk",
+            "version": "$VERSION",
+            "universal": true,
+            "abis": ["armeabi-v7a", "arm64-v8a", "x86_64"],
+            "apk_size_bytes": $SIZE,
+            "apk_sha256": "$SHA",
+            "credentials_included": $CREDENTIALS_INCLUDED,
+            "download_url": "https://github.com/${{ github.repository }}/releases/download/v$VERSION/xchat.apk"
+          }
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add build-status.json
+          git commit -m "build status [skip ci]" || exit 0
+          git push

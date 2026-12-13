@@ -1,0 +1,16 @@
+name: Shorebird Patch (OTA, no reinstall)
+on:
+  workflow_dispatch:
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+      - uses: shorebirdtech/setup-shorebird@v1
+      - run: flutter pub get
+      # Requires repo secret SHOREBIRD_TOKEN and a real app_id in
+      # shorebird.yaml, plus a prior `shorebird release android`.
+      - run: shorebird patch android --release-version=${{ vars.RELEASE_VERSION }}
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}

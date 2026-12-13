@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="my">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta name="description" content="X Chat — Based on Telegram" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="X Chat" />
+    <title>X Chat</title>
+    <style>
+      html{background:#f2f2f7}.boot-splash{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1c1c1e;padding:24px;box-sizing:border-box}
+      .boot-logo-bg{fill:#e9e9ee}.boot-logo-fg{stroke:#3a3a3c}.boot-logo-soft{stroke:#8e8e93}
+      .boot-name{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-top:14px}
+      .boot-tag{font-size:12.5px;color:#6e6e73}
+      .boot-spin{width:42px;height:42px;border-radius:50%;border:3.5px solid rgba(60,60,67,.18);border-top-color:#4a4a4f;animation:bootspin .9s linear infinite;margin-top:22px}
+      @keyframes bootspin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){.boot-spin{animation:none}}
+      @media (prefers-color-scheme:dark){html{background:#000}.boot-splash{color:#f2f2f7}.boot-tag{color:#98989f}.boot-logo-bg{fill:#1c1c1e}.boot-logo-fg{stroke:#f2f2f7}.boot-logo-soft{stroke:#636366}.boot-spin{border-color:rgba(235,235,245,.18);border-top-color:#a7a7ad}}
+
+      .boot-shell{min-height:100dvh;display:flex;flex-direction:column;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1c1c1e;box-sizing:border-box}
+      .boot-head{padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px;display:flex;align-items:center;justify-content:space-between}
+      .boot-title{font-size:22px;font-weight:700;letter-spacing:-.02em}
+      .boot-search{margin:2px 16px 12px;height:40px;border-radius:20px;background:rgba(120,120,128,.14);display:flex;align-items:center;padding:0 14px;color:#6e6e73;font-size:15px}
+      .boot-rows{flex:1;padding:0 16px}
+      .boot-row{display:flex;gap:12px;align-items:center;padding:10px 0}
+      .boot-ava{width:52px;height:52px;border-radius:50%;background:rgba(120,120,128,.22);flex:none}
+      .boot-lines{flex:1}.boot-line{height:13px;border-radius:7px;background:rgba(120,120,128,.22);margin:6px 0}
+      .boot-line.w60{width:60%}.boot-line.w85{width:85%;opacity:.65}
+      .boot-nav{margin:0 14px calc(env(safe-area-inset-bottom,0px) + 12px);height:64px;border-radius:32px;background:rgba(120,120,128,.16);display:flex;align-items:center;justify-content:space-around;font-size:11px;color:#6e6e73}
+      @media (prefers-color-scheme:dark){.boot-shell{color:#f2f2f7}.boot-search,.boot-nav{color:#98989f}}
+    </style>
+  </head>
+  <body>
+    <div id="root"><div class="boot-shell" role="status" aria-label="X Chat ဖွင့်နေတယ်"><div class="boot-head"><div class="boot-title">X Chat</div><div class="boot-tag">Based on Telegram</div></div><div class="boot-search">ရှာမယ်</div><div class="boot-rows"><div class="boot-row"><div class="boot-ava"></div><div class="boot-lines"><div class="boot-line w60"></div><div class="boot-line w85"></div></div></div><div class="boot-row"><div class="boot-ava"></div><div class="boot-lines"><div class="boot-line w60"></div><div class="boot-line w85"></div></div></div><div class="boot-row"><div class="boot-ava"></div><div class="boot-lines"><div class="boot-line w60"></div><div class="boot-line w85"></div></div></div><div class="boot-row"><div class="boot-ava"></div><div class="boot-lines"><div class="boot-line w60"></div><div class="boot-line w85"></div></div></div><div class="boot-row"><div class="boot-ava"></div><div class="boot-lines"><div class="boot-line w60"></div><div class="boot-line w85"></div></div></div><div class="boot-row"><div class="boot-ava"></div><div class="boot-lines"><div class="boot-line w60"></div><div class="boot-line w85"></div></div></div><div class="boot-row"><div class="boot-ava"></div><div class="boot-lines"><div class="boot-line w60"></div><div class="boot-line w85"></div></div></div></div><div class="boot-nav"><span>Chat များ</span><span>ဖူးစာ</span><span>အဆက်အသွယ်</span><span>ဆက်တင်</span><span>ပရိုဖိုင်</span></div></div></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

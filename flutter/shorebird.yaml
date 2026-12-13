@@ -1,0 +1,7 @@
+# Shorebird code push (OTA Dart patches without reinstall).
+# BLOCKER: replace app_id with the real id from `shorebird init`
+# (needs a Shorebird account + `shorebird login`). Until then patches
+# cannot be published; the app still gets server config/announcements
+# and update prompts from /app/config.
+app_id: REPLACE_WITH_SHOREBIRD_APP_ID
+auto_update: true
